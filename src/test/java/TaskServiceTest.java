@@ -1,4 +1,3 @@
-import org.example.dto.TaskDto;
 import org.example.model.Status;
 import org.example.model.Task;
 import org.example.repository.TaskRepository;
@@ -22,56 +21,57 @@ class TaskServiceTest {
     @InjectMocks
     private TaskService taskService;
 
-
-    private TaskDto taskDto;
     private Task task;
+
     @BeforeEach
     void setUp() {
         LocalDateTime localDateTime = LocalDateTime.now().plusDays(2);
-        taskDto = new TaskDto(1, "TaskName", "Desc", LocalDateTime.now(), localDateTime,Status.TODO);
         task = new Task.TaskBuilder()
-                .withId(taskDto.getId())
-                .withName(taskDto.getName())
-                .withDescription(taskDto.getDescription())
-                .withStatus(taskDto.getStatus())
-                .withDeadLine(taskDto.getDeadline())
+                .withName("TaskName")
+                .withDescription("Desc")
+                .withStatus(Status.TODO)
+                .withDeadLine(localDateTime)
                 .build();
     }
 
     @Test
     void addTask_validParams_success() {
-        taskService.addTask(taskDto);
+        taskService.addTask(task);
         verify(taskRepository, times(1)).save(any(Task.class));
     }
 
     @Test
     void addTask_invalidDeadline_throwsException() {
-        taskDto.setDeadline(LocalDateTime.now().minusDays(1));
-
+        task.setDeadline(LocalDateTime.now().minusDays(1));
         assertThrows(IllegalArgumentException.class,
-                () -> taskService.addTask(taskDto));
-
+                () -> taskService.addTask(task));
         verify(taskRepository, never()).save(any(Task.class));
     }
 
     @Test
     void editTask_updatesTask() {
-        when(taskRepository.findById(1)).thenReturn(task);
-
-        taskDto.setName("UpdatedName");
-        taskService.editTask(taskDto);
-
-        verify(taskRepository).update(eq(1), any(Task.class));
+        when(taskRepository.findById(task.getId())).thenReturn(task);
+        task.setName("UpdatedName");
+        taskService.editTask(task);
+        verify(taskRepository, times(1)).update(eq(task.getId()), any(Task.class));
         assertEquals("UpdatedName", task.getName());
     }
 
     @Test
-    void deleteTask_setsDeletedTrue() {
-        when(taskRepository.findById(1)).thenReturn(task);
+    void deleteTask_hard_NoUserInDB() {
+        doNothing().when(taskRepository).hardDelete(1);
+        taskService.hardDeleteTask(1);
+        verify(taskRepository, times(1)).hardDelete(1);
+    }
 
-        taskService.deleteTask(1);
-
-        verify(taskRepository).update(eq(1), any(Task.class));
+    @Test
+    void deleteTask_soft_setsDeletedTrue() {
+        doAnswer(invocation -> {
+            task.setDeleted(true);
+            return null;
+        }).when(taskRepository).softDelete(1);
+        taskService.softDeleteTask(1);
+        verify(taskRepository, times(1)).softDelete(1);
         assertTrue(task.isDeleted());
     }
 }

@@ -2,8 +2,7 @@ package org.example.service;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import org.example.dto.TaskDto;
+
 import org.example.model.Status;
 import org.example.model.Task;
 import org.example.repository.TaskRepository;
@@ -20,44 +19,33 @@ public final class TaskService {
 
     private final TaskRepository taskRepository;
 
-    public void addTask(TaskDto taskDto) {
-        if (LocalDateTime.now().isAfter(taskDto.getDeadline()))
+    public void addTask(Task task) {
+        if (LocalDateTime.now().isAfter(task.getDeadline()))
             throw new IllegalArgumentException("Deadline must be in the future");
-        Task taskToAdd = new Task.TaskBuilder()
-                .withId(taskDto.getId())
-                .withName(taskDto.getName())
-                .withDescription(taskDto.getDescription())
-                .withDeadLine(taskDto.getDeadline())
-                .withStatus(taskDto.getStatus())
-                .build();
-
-        taskRepository.save(taskToAdd);
-        out.println("Task added: " + taskToAdd.getName());
+        taskRepository.save(task);
     }
 
-    public void editTask(TaskDto taskDto) {
-        Task editedTask = taskRepository.findById(taskDto.getId());
-        editedTask.setId(taskDto.getId());
-        editedTask.setName(taskDto.getName());
-        editedTask.setDescription(taskDto.getDescription());
-        editedTask.setDeadline(taskDto.getDeadline());
-        editedTask.setStatus(taskDto.getStatus());
+    public void editTask(Task task) {
+        final Task editedTask = taskRepository.findById(task.getId());
+        editedTask.setName(task.getName());
+        editedTask.setDescription(task.getDescription());
+        editedTask.setDeadline(task.getDeadline());
+        editedTask.setStatus(task.getStatus());
 
-        taskRepository.update(taskDto.getId(), editedTask);
+        taskRepository.update(task.getId(), editedTask);
     }
 
     public void changeStatus(int prevTaskId, Status newStatus) {
-        Task editedTask = taskRepository.findById(prevTaskId);
+        final Task editedTask = taskRepository.findById(prevTaskId);
         editedTask.setStatus(newStatus);
 
         taskRepository.update(
                 prevTaskId,
                 editedTask);
-        out.println("New status: " + newStatus);
     }
 
     public List<Task> listAllTasks() {
-        return taskRepository.findAll().stream().toList();
+        return taskRepository.findAll();
     }
 
     public List<Task> filterByStatus(Status status) {
@@ -72,9 +60,13 @@ public final class TaskService {
         return filterByStatus(status).stream().sorted((o1, o2) -> o2.getStatus().compareTo(o1.getStatus())).toList();
     }
 
-    public void deleteTask(int id) {
-        Task task = taskRepository.findById(id);
-        task.setDeleted(true);
-        taskRepository.update(id, task);
+    public void softDeleteTask(int id) {
+        taskRepository.softDelete(id);
+    }
+    public void hardDeleteTask(int id) {
+        taskRepository.hardDelete(id);
+    }
+    public Task findTask(int id) {
+        return taskRepository.findById(id);
     }
 }

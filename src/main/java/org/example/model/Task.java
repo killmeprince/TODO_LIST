@@ -2,15 +2,12 @@ package org.example.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
-@AllArgsConstructor
 public class Task {
     private int id;
     private String name;
@@ -19,20 +16,25 @@ public class Task {
     private LocalDateTime deadline;
     private Status status;
     private boolean isDeleted;
+    private static int counter = 0;
+
+    public Task(String name, String description, LocalDateTime deadline, Status status) {
+        this.id = ++counter;
+        this.name = name;
+        this.description = description;
+        this.creationDate = LocalDateTime.now();
+        this.deadline = deadline;
+        this.status = status;
+        this.isDeleted = false;
+    }
 
     @Setter
     @Getter
     public static class TaskBuilder {
-        private int id;
         private String name;
         private String description;
         private LocalDateTime deadline;
         private Status status;
-
-        public TaskBuilder withId(int id) {
-            setId(id);
-            return this;
-        }
 
         public TaskBuilder withName(String name) {
             setName(name);
@@ -55,16 +57,12 @@ public class Task {
         }
 
         public Task build() {
-            id++;
             return new Task(
-                    this.id,
                     this.name,
                     this.description,
-                    LocalDateTime.now(),
                     this.deadline,
-                    this.status,
-                    false);
-
+                    this.status
+            );
         }
 
     }
