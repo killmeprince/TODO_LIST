@@ -12,6 +12,9 @@ public class TaskRepository {
 
     public void save(Task task) {
         final Integer key = task.getId();
+        if (toDoList.containsKey(key)) {
+            throw new IllegalArgumentException("Task with id " + key + " already exists");
+        }
         toDoList.put(key, task);
     }
 
